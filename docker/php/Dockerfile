@@ -14,7 +14,6 @@ RUN apk add --no-cache \
     && docker-php-ext-install -j"$(nproc)" \
         intl \
         pdo_mysql \
-        opcache \
     && apk del .build-deps
 
 # PHP-FPM environment variables
