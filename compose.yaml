@@ -1,0 +1,89 @@
+services:
+  # Aplicación Symfony
+  app:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+      target: production
+    working_dir: /var/www/html
+    environment:
+      APP_ENV: ${APP_ENV:?APP_ENV is required}
+      APP_SECRET: ${APP_SECRET:?APP_SECRET is required}
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+      MESSENGER_TRANSPORT_DSN: "doctrine://default?auto_setup=0"
+      MAILER_DSN: ${MAILER_DSN:?MAILER_DSN is required}
+      SENTRY_DSN: ${SENTRY_DSN}
+    depends_on:
+      database:
+        condition: service_healthy
+    networks:
+      - backend
+
+  # Servidor web
+  nginx:
+    image: nginx:1.28-alpine
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+    depends_on:
+      - app
+    networks:
+      - backend
+
+  # Base de datos
+  database:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${DATABASE_NAME:?DATABASE_NAME is required}
+      MYSQL_USER: ${DATABASE_USER:?DATABASE_USER is required}
+      MYSQL_PASSWORD: ${DATABASE_PASSWORD:?DATABASE_PASSWORD is required}
+      MYSQL_ROOT_PASSWORD: ${DATABASE_ROOT_PASSWORD:?DATABASE_ROOT_PASSWORD is required}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "${DATABASE_USER}", "-p${DATABASE_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - backend
+
+  # Procesamiento asíncrono de Messenger
+  worker:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+      target: production
+    working_dir: /var/www/html
+    command: php bin/console messenger:consume async --time-limit=3600 --memory-limit=128M
+    restart: unless-stopped
+    stop_grace_period: 30s
+    init: true
+    environment:
+      APP_ENV: ${APP_ENV:?APP_ENV is required}
+      APP_SECRET: ${APP_SECRET:?APP_SECRET is required}
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+      MESSENGER_TRANSPORT_DSN: "doctrine://default?auto_setup=0"
+      MAILER_DSN: ${MAILER_DSN:?MAILER_DSN is required}
+      SENTRY_DSN: ${SENTRY_DSN}
+    depends_on:
+      database:
+        condition: service_healthy
+    networks:
+      - backend
+
+  # Captura de emails en desarrollo
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    profiles:
+      - dev
+    ports:
+      - "8025:8025"
+    networks:
+      - backend
+
+volumes:
+  mysql_data:
+
+networks:
+  backend:
+    driver: bridge
