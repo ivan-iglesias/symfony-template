@@ -8,11 +8,14 @@ ENV TZ=UTC
 # Runtime dependencies and PHP extensions
 RUN apk add --no-cache \
         icu-libs \
+        oniguruma \
     && apk add --no-cache --virtual .build-deps \
         $PHPIZE_DEPS \
         icu-dev \
+        oniguruma-dev \
     && docker-php-ext-install -j"$(nproc)" \
         intl \
+        mbstring \
         pdo_mysql \
     && apk del .build-deps
 
