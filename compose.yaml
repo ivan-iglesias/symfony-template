@@ -49,6 +49,8 @@ services:
 
   # Procesamiento asíncrono de Messenger
   worker:
+    profiles:
+      - async
     build:
       context: .
       dockerfile: docker/php/Dockerfile

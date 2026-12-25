@@ -7,6 +7,7 @@ services:
       args:
         USER_ID: ${HOST_UID:-1000}
         GROUP_ID: ${HOST_GID:-1000}
+    user: www-data
     volumes:
       - ./app:/var/www/html
 

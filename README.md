@@ -43,6 +43,9 @@ docker compose logs -f worker
 # Consultar logs de todos los servicios
 docker compose logs -f
 
+# Consultar variables configuradas
+docker compose exec app php bin/console debug:container --env-vars
+
 # PARADA
 # ==========================================================================
 
